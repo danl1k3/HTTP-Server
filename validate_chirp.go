@@ -10,38 +10,6 @@ type validResponse struct {
 	Valid bool `json:"valid"`
 }
 
-func respondWithError(w http.ResponseWriter, code int, msg string) {
-	type errJSON struct {
-		Error string `json:"error"`
-	}
-	respBody := errJSON{
-		Error: msg,
-	}
-	data, err := json.Marshal(respBody)
-	if err != nil {
-		log.Printf("Error marshaling err-JSON: %s", err)
-		w.WriteHeader(500)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
-	w.Write(data)
-}
-
-
-func respondWithJSON(w http.ResponseWriter, code int, payload interface{}) {
-	data, err := json.Marshal(payload)
-	if err != nil {
-		log.Printf("Error marshaling JSON: %s", err)
-		w.WriteHeader(500)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
-	w.Write(data)
-	
-}
-
 func handlerValidateChirp(w http.ResponseWriter, r *http.Request) {
 
 	type parameters struct {
