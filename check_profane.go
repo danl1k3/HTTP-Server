@@ -9,24 +9,20 @@ type Respond struct {
 }
 
 func checkProfane(body string) Respond {
-	badWords := []string{"kerfuffle", "sharbert", "fornax"}
-	res := []string{}
-	words := strings.Split(body, " ")
-	isBad := false
-	for _, word := range words {
-		isBad = false
-		for _, badWord := range badWords {
-			if strings.ToLower(word) == badWord {
-				res = append(res, "****")
-				isBad = true
-				break
-			}
-		}
-		if isBad == false {
-			res = append(res, word)
-		} 
-
+	badWords := map[string]struct{}{
+		"kerfuffle": {},
+		"sharbert":  {},
+		"fornax":    {},
 	}
-	respond := strings.Join(res, " ")
-	return Respond{Cleaned_body: respond}
+
+	words := strings.Split(body, " ")
+	for i, word := range words {
+		if _, ok := badWords[strings.ToLower(word)]; ok {
+			words[i] = "****"
+		}
+	}
+
+	return Respond{
+		Cleaned_body: strings.Join(words, " "),
+	}
 }
