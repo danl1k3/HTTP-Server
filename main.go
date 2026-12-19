@@ -45,6 +45,7 @@ func main() {
 	mux.HandleFunc("GET /api/healthz", handlerHealthz)
 	mux.HandleFunc("POST /api/users", cfg.handleUsers)
 	mux.HandleFunc("POST /api/chirps", cfg.handlerChirps)
+	mux.HandleFunc("GET /api/chirps", cfg.getAllChirps)
 
 	// Internal use endpoints
 	mux.HandleFunc("GET /admin/metrics", cfg.handlerMetrics)

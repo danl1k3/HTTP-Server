@@ -9,6 +9,14 @@ import (
 	"time"
 )
 
+type chirp struct {
+		ID uuid.UUID `json:"id"`
+		CreatedAt time.Time `json:"created_at"`
+		UpdatedAt time.Time `json:"updated_at"`
+		Body string `json:"body"`
+		UserID uuid.UUID `json:"user_id"`
+	}
+
 
 func (cfg *apiConfig)handlerChirps(w http.ResponseWriter, r *http.Request) {
 
@@ -35,7 +43,7 @@ func (cfg *apiConfig)handlerChirps(w http.ResponseWriter, r *http.Request) {
 		respondWithError(w, 422, "Invalid user ID")
 		return
 	}
-	//body := checkProfane(params.Body)
+
 	db_params := database.AddChirpParams{
 					Body: checkProfane(params.Body),
 					UserID: idConverted,
@@ -45,13 +53,6 @@ func (cfg *apiConfig)handlerChirps(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Error adding chirp to chirps: %s", err)
 		respondWithError(w, 500, "Something went wrong in DB")
 		return
-	}
-	type chirp struct {
-		ID uuid.UUID `json:"id"`
-		CreatedAt time.Time `json:"created_at"`
-		UpdatedAt time.Time `json:"updated_at"`
-		Body string `json:"body"`
-		UserID uuid.UUID `json:"user_id"`
 	}
 	payload := chirp{
 			ID: chirp_db.ID,
