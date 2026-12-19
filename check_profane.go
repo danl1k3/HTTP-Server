@@ -5,10 +5,10 @@ import (
 )
 
 type Respond struct {
-	Cleaned_body string `json:"cleaned_body"`
+	Body string `json:"cleaned_body"`
 }
 
-func checkProfane(body string) Respond {
+func checkProfane(body string) string {
 	badWords := map[string]struct{}{
 		"kerfuffle": {},
 		"sharbert":  {},
@@ -22,7 +22,5 @@ func checkProfane(body string) Respond {
 		}
 	}
 
-	return Respond{
-		Cleaned_body: strings.Join(words, " "),
-	}
+	return strings.Join(words, " ")
 }
