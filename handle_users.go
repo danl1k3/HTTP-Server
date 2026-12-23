@@ -6,6 +6,8 @@ import (
 	"log"
 	"net/http"
 	"time"
+	"github.com/danl1k3/HTTP-Server/internal/auth"
+	"github.com/danl1k3/HTTP-Server/internal/database"
 )
 
 type User struct {
@@ -15,21 +17,36 @@ type User struct {
 	Email     string    `json:"email"`
 }
 
+type UserParams struct {
+	Password string `json:"password"`
+	Email 	 string `json:"email"`
+}
+
+
 func (cfg *apiConfig) handleUsers(w http.ResponseWriter, r *http.Request) {
 	//Decode
-	type parameters struct {
-		Email string `json:"email"`
-	}
-	param := parameters{}
+	param := UserParams{}
 	err := json.NewDecoder(r.Body).Decode(&param)
 	if err != nil {
 		log.Printf("Error decoding parameters: %s", err)
 		respondWithError(w, 400, "Cannot decode JSON")
 		return
 	}
+	
+	// Hash the password
+	hash, err := auth.HashPassword(param.Password)
+	if err != nil {
+		log.Printf("Error hashing pswd: %s", err)
+		respondWithError(w, 500, "Cannot hash password")
+		return
+	}
 
 	// Call query
-	dbUser, err := cfg.db.CreateUser(r.Context(), param.Email)
+	dbParam := database.CreateUserParams{
+				Email: param.Email,
+				HashedPassword: hash,
+	}
+	dbUser, err := cfg.db.CreateUser(r.Context(), dbParam)
 	if err != nil {
 		log.Printf("Error try to query DB: %s", err)
 		respondWithError(w, 500, "Database error")
