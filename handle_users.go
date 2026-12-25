@@ -15,11 +15,13 @@ type User struct {
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 	Email     string    `json:"email"`
+	Token 	  string    `json:"token,omitempty"`
 }
 
 type UserParams struct {
-	Password string `json:"password"`
-	Email 	 string `json:"email"`
+	Password 	 string `json:"password"`
+	Email 	 	 string `json:"email"`
+	ExpiresInSeconds  *int   `json:"expires_in_seconds"`
 }
 
 

@@ -7,6 +7,7 @@ import (
 	"github.com/danl1k3/HTTP-Server/internal/database"
 	"github.com/google/uuid"
 	"time"
+	"github.com/danl1k3/HTTP-Server/internal/auth"
 )
 
 type chirp struct {
@@ -18,11 +19,10 @@ type chirp struct {
 	}
 
 
-func (cfg *apiConfig)handlerChirps(w http.ResponseWriter, r *http.Request) {
+func (cfg *apiConfig) handlerChirps(w http.ResponseWriter, r *http.Request) {
 
 	type parameters struct {
 		Body string `json:"body"`
-		UserID string `json:"user_id"`
 	}
 
 	params := parameters{}
@@ -37,16 +37,24 @@ func (cfg *apiConfig)handlerChirps(w http.ResponseWriter, r *http.Request) {
 		respondWithError(w, 400, "Chirp is too long")
 		return
 	}
-	idConverted, err := uuid.Parse(params.UserID)
+
+	// Auth
+	token, err := auth.GetBearerToken(r.Header)
 	if err != nil {
-		log.Printf("Error converting userID to uuid: %s", err)
-		respondWithError(w, 422, "Invalid user ID")
+		log.Printf("Error geting bearer: %s", err)
+		respondWithError(w, 500, "Failed to obtain JWT from header, check auth header.")
+		return
+	}
+	userID, err := auth.ValidateJWT(token, cfg.JWTSecret)
+	if err != nil {
+		log.Printf("Error geting validationg JWT: %s", err)
+		respondWithError(w, 500, "Failed to validate JWT")
 		return
 	}
 
 	db_params := database.AddChirpParams{
 					Body: checkProfane(params.Body),
-					UserID: idConverted,
+					UserID: userID,
 				}
 	chirp_db, err := cfg.db.AddChirp(r.Context(), db_params)
 	if err != nil {

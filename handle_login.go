@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"github.com/danl1k3/HTTP-Server/internal/auth"
 	"log"
+	"time"
 )
 
 func (cfg *apiConfig) handleLogin(w http.ResponseWriter, r *http.Request) {
@@ -16,6 +17,11 @@ func (cfg *apiConfig) handleLogin(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Error decoding user: %s", err)
 		respondWithError(w, 500, "Cannot decode user data")
 		return
+	}
+	duration := time.Hour
+
+	if params.ExpiresInSeconds != nil && *params.ExpiresInSeconds < 3600 {
+		duration = time.Duration(*params.ExpiresInSeconds) * time.Second
 	}
 
 	// Call DB
@@ -33,6 +39,14 @@ func (cfg *apiConfig) handleLogin(w http.ResponseWriter, r *http.Request) {
 		respondWithError(w, 500, "Error to verify password")
 		return
 	}
+	
+	// Make JWT Token
+	token, err := auth.MakeJWT(userDB.ID, cfg.JWTSecret, duration)
+	if err != nil {
+		log.Printf("Error making JWT: %s", err)
+		respondWithError(w, 500, "Error making JWT")
+		return
+	}
 
 	// Map object and return
 	user := User{
@@ -40,6 +54,7 @@ func (cfg *apiConfig) handleLogin(w http.ResponseWriter, r *http.Request) {
 		CreatedAt: userDB.CreatedAt,
 		UpdatedAt: userDB.UpdatedAt,
 		Email:     userDB.Email,
+		Token:	   token,
 	}
 	if match {
 		respondWithJSON(w, 200, user)

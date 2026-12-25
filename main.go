@@ -16,6 +16,7 @@ type apiConfig struct {
 	fileserverHits atomic.Int32
 	db             *database.Queries
 	platform	string
+	JWTSecret	string
 }
 
 func main() {
@@ -37,6 +38,7 @@ func main() {
 	// Configure cfg
 	cfg.db = dbQueries
 	cfg.platform = os.Getenv("PLATFORM")
+	cfg.JWTSecret = os.Getenv("JWT_SECRET")
 
 	// Main app endpoint
 	mux.Handle("/app/", cfg.middlewareMetricsInc(appHandler))
