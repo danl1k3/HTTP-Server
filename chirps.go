@@ -48,7 +48,7 @@ func (cfg *apiConfig) handlerChirps(w http.ResponseWriter, r *http.Request) {
 	userID, err := auth.ValidateJWT(token, cfg.JWTSecret)
 	if err != nil {
 		log.Printf("Error geting validationg JWT: %s", err)
-		respondWithError(w, 500, "Failed to validate JWT")
+		respondWithError(w, 401, "Failed to validate JWT")
 		return
 	}
 

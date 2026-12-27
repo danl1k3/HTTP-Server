@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"encoding/json"
 	"github.com/danl1k3/HTTP-Server/internal/auth"
+	"github.com/danl1k3/HTTP-Server/internal/database"
 	"log"
 	"time"
 )
@@ -18,12 +19,7 @@ func (cfg *apiConfig) handleLogin(w http.ResponseWriter, r *http.Request) {
 		respondWithError(w, 500, "Cannot decode user data")
 		return
 	}
-	duration := time.Hour
-
-	if params.ExpiresInSeconds != nil && *params.ExpiresInSeconds < 3600 {
-		duration = time.Duration(*params.ExpiresInSeconds) * time.Second
-	}
-
+	
 	// Call DB
 	userDB, err := cfg.db.GetUser(r.Context(), params.Email)
 	if err != nil {
@@ -39,15 +35,33 @@ func (cfg *apiConfig) handleLogin(w http.ResponseWriter, r *http.Request) {
 		respondWithError(w, 500, "Error to verify password")
 		return
 	}
-	
+	if !match {
+		respondWithError(w, 401, "Unauthorized")	
+	}
+
 	// Make JWT Token
-	token, err := auth.MakeJWT(userDB.ID, cfg.JWTSecret, duration)
+	JWTDuration := time.Hour
+	token, err := auth.MakeJWT(userDB.ID, cfg.JWTSecret, JWTDuration)
 	if err != nil {
 		log.Printf("Error making JWT: %s", err)
 		respondWithError(w, 500, "Error making JWT")
 		return
 	}
 
+	// Add refreshToken
+	refreshToken := auth.MakeRefreshToken()
+	expirationTime := time.Now().UTC().Add(time.Hour * 24 * 60)
+	refreshParams := database.AddRefreshTokenParams{
+						Token: token,
+						UserID: userDB.ID,
+						ExpiresAt: expirationTime,
+					}
+	_, err = cfg.db.AddRefreshToken(r.Context(), refreshParams)
+	if err != nil {
+		log.Printf("Error adding refreshToken: %s", err)
+		respondWithError(w, 500, "Error issuing refresh token")
+		return
+	}
 	// Map object and return
 	user := User{
 		ID:        userDB.ID,
@@ -55,10 +69,7 @@ func (cfg *apiConfig) handleLogin(w http.ResponseWriter, r *http.Request) {
 		UpdatedAt: userDB.UpdatedAt,
 		Email:     userDB.Email,
 		Token:	   token,
+		RefreshToken: refreshToken,
 	}
-	if match {
-		respondWithJSON(w, 200, user)
-	} else {
-		respondWithError(w, 401, "Unauthorized")
-	}
+	respondWithJSON(w, 200, user)
 }
