@@ -16,3 +16,8 @@ ORDER BY created_at ASC;
 SELECT *
 FROM chirps
 WHERE id = $1;
+
+-- name: DeleteChirpByID :execrows
+DELETE 
+FROM chirps
+WHERE ID = $1;
