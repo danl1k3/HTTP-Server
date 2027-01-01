@@ -20,8 +20,8 @@ type User struct {
 }
 
 type UserParams struct {
-	Password 	 string `json:"password"`
 	Email 	 	 string `json:"email"`
+	Password 	 string `json:"password"`	
 }
 
 
@@ -64,4 +64,53 @@ func (cfg *apiConfig) handleUsers(w http.ResponseWriter, r *http.Request) {
 	}
 	// Marshall and send code
 	respondWithJSON(w, 201, user)
+}
+
+func (cfg *apiConfig) handleUsersUpdate(w http.ResponseWriter, r *http.Request) {
+	// Get Auth Token
+	token, err := auth.GetBearerToken(r.Header)
+	if err != nil {
+		log.Printf("Error try to query DB: %s", err)
+		respondWithError(w, 401, "Cannot get auth token. Specify it in header")
+		return
+	}
+
+	// Identify the user
+	userID, err := auth.ValidateJWT(token, cfg.JWTSecret)
+	if err != nil {
+		log.Printf("Error geting validationg JWT: %s", err)
+		respondWithError(w, 401, "Failed to validate JWT")
+		return
+	}
+
+	//Decode
+	param := UserParams{}
+	err = json.NewDecoder(r.Body).Decode(&param)
+	if err != nil {
+		log.Printf("Error decoding parameters: %s", err)
+		respondWithError(w, 400, "Cannot decode JSON")
+		return
+	}
+	
+	// Hash the password
+	hash, err := auth.HashPassword(param.Password)
+	if err != nil {
+		log.Printf("Error hashing pswd: %s", err)
+		respondWithError(w, 500, "Cannot hash password")
+		return
+	}
+	
+	// Update user data
+	paramDB := database.UpdateUserParams{
+					Email: param.Email,
+					HashedPassword: hash,
+					ID: userID,
+				}
+	_, err = cfg.db.UpdateUser(r.Context(), paramDB)
+	if err != nil {
+		log.Printf("Error updating the user data: %s", err)
+		respondWithError(w, 500, "Something went wrong. Cannot update")
+		return	
+	}
+	respondWithJSON(w, 200, param)
 }
