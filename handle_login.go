@@ -52,7 +52,7 @@ func (cfg *apiConfig) handleLogin(w http.ResponseWriter, r *http.Request) {
 	refreshToken := auth.MakeRefreshToken()
 	expirationTime := time.Now().UTC().Add(time.Hour * 24 * 60)
 	refreshParams := database.AddRefreshTokenParams{
-						Token: token,
+						Token: refreshToken,
 						UserID: userDB.ID,
 						ExpiresAt: expirationTime,
 					}
