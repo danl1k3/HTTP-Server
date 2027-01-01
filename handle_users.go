@@ -106,11 +106,19 @@ func (cfg *apiConfig) handleUsersUpdate(w http.ResponseWriter, r *http.Request) 
 					HashedPassword: hash,
 					ID: userID,
 				}
-	_, err = cfg.db.UpdateUser(r.Context(), paramDB)
+	dbUser, err := cfg.db.UpdateUser(r.Context(), paramDB)
 	if err != nil {
 		log.Printf("Error updating the user data: %s", err)
 		respondWithError(w, 500, "Something went wrong. Cannot update")
 		return	
 	}
-	respondWithJSON(w, 200, param)
+
+	// Map object, never return the password
+	user := User{
+		ID:        dbUser.ID,
+		CreatedAt: dbUser.CreatedAt,
+		UpdatedAt: dbUser.UpdatedAt,
+		Email:     dbUser.Email,
+	}
+	respondWithJSON(w, 200, user)
 }
